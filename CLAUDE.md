@@ -7,9 +7,9 @@ A persona-driven "user simulator" agent (LangChain `createAgent` + Playwright) d
 and collects evidence (screenshots every step, downloads, transcript); a separate "judge" agent scores
 the run against YAML rubrics and produces an HTML report with a percentage score and PASS/FAIL.
 
-Version 0.1.0 is feature-complete for the first release. `docs/plans/README.md` holds the phase plan
-that built it (requirements, hand-off notes, roadmap); `README.md` is the user-facing reference
-(CLI, configuration tables, scoring, reports, limitations).
+Version 0.1.0 completed the initial feature set; subsequent releases are documented in `CHANGELOG.md`.
+`docs/plans/README.md` holds the phase plan that built it (requirements, hand-off notes, roadmap);
+`README.md` is the user-facing reference (CLI, configuration tables, scoring, reports, limitations).
 
 ## Development commands
 
@@ -35,10 +35,10 @@ in CI.
 
 Single package. `src/schemas` is the shared vocabulary (zod); `src/{browser,workspace,config,runner}/types.ts`
 are frozen contracts (additive changes are recorded in `docs/decisions/`); `src/agents/{simulator,judge}`
-are LangChain agents; `src/runner` orchestrates with LangGraph; `src/report` renders HTML/JSON/JUnit;
-`src/server` is a Hono API + SSE; `src/cli` is the commander CLI; `ui/` is a Vite + React SPA;
-`fixtures/demo-chatbot` is the test target; `e2e/` is the end-to-end suite. See `docs/architecture.md`
-and `docs/decisions/`.
+are LangChain agents (`unpdf` 2.x / PDF.js v6 powers PDF extraction in `src/agents/judge/extractors.ts`);
+`src/runner` orchestrates with LangGraph; `src/report` renders HTML/JSON/JUnit; `src/server` is a Hono
+API + SSE; `src/cli` is the commander CLI; `ui/` is a Vite + React SPA; `fixtures/demo-chatbot` is the
+test target; `e2e/` is the end-to-end suite. See `docs/architecture.md` and `docs/decisions/`.
 
 ## Conventions
 
@@ -49,4 +49,5 @@ and `docs/decisions/`.
 - Changelog entries go to `changelog.d/<topic>.md`, not `CHANGELOG.md`; the release assembles them.
 - Never commit secrets; the API exposes provider *presence* only.
 - Do not put model identifiers in code or documentation (commit trailers added by the tooling are fine).
-- Releasing: see README "Development → Releasing" (`chore(release): x.y.z`, tag `vx.y.z`, `release.yml` publishes).
+- `playwright` minor bumps update the bundled Chromium revision and are reviewed deliberately (ignored for automated semver-minor updates in `.github/dependabot.yml`).
+- Releasing: bump the version across `package.json`, `src/index.ts` (`VERSION`), `README.md`, and `CHANGELOG.md` (`chore(release): x.y.z`, tag `vx.y.z`); `release.yml` publishes via npm Trusted Publishing and `github-release.yml` builds release notes with `scripts/release-notes.mjs` (see README "Development → Releasing").
