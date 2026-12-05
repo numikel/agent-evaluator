@@ -29,12 +29,74 @@ describe("extractText (seam 2)", () => {
 
 	it("leaves the caller's PDF bytes intact (the parser gets its own copy)", async () => {
 		const bytes = minimalPdf("Invoice INV-2026-09");
+		const expectedLength = bytes.byteLength;
 		const before = Buffer.from(bytes).toString("base64");
 		await extractText({ path: "downloads/invoice.pdf", mime: "application/pdf", bytes });
-		expect(bytes.byteLength).toBeGreaterThan(0);
+		expect((bytes.buffer as ArrayBuffer & { detached?: boolean }).detached).toBe(false);
+		expect(bytes.buffer.byteLength).toBe(expectedLength);
+		expect(bytes.byteLength).toBe(expectedLength);
 		expect(Buffer.from(bytes).toString("base64")).toBe(before);
 		const again = await extractText({ path: "downloads/invoice.pdf", bytes });
 		expect(again.text).toContain("INV-2026-09");
+	});
+
+	it("extracts a PDF from a Uint8Array view with non-zero byteOffset without detaching or mutating its ArrayBuffer", async () => {
+		const pdf = minimalPdf("Offset buffer check");
+		const pad = 16;
+		const backing = new ArrayBuffer(pdf.byteLength + pad * 2);
+		const full = new Uint8Array(backing);
+		full.fill(0xaa);
+		full.set(pdf, pad);
+		const view = new Uint8Array(backing, pad, pdf.byteLength);
+		const snapshot = Buffer.from(full).toString("base64");
+
+		const result = await extractText({
+			path: "downloads/offset.pdf",
+			mime: "application/pdf",
+			bytes: view,
+		});
+		expect(result.error).toBeUndefined();
+		expect(result.text).toContain("Offset buffer check");
+		expect((backing as ArrayBuffer & { detached?: boolean }).detached).toBe(false);
+		expect(backing.byteLength).toBe(pdf.byteLength + pad * 2);
+		expect(Buffer.from(full).toString("base64")).toBe(snapshot);
+	});
+
+	it("returns empty text without error for a valid blank PDF", async () => {
+		const result = await extractText({
+			path: "downloads/blank.pdf",
+			mime: "application/pdf",
+			bytes: minimalPdf(""),
+		});
+		expect(result).toEqual({ text: "", mime: "application/pdf" });
+	});
+
+	it("extracts multiple multi-page PDFs concurrently without cross-talk", async () => {
+		const docs = [
+			multiPagePdf(["Alpha page one", "Alpha page two"]),
+			multiPagePdf(["Beta page one", "Beta page two", "Beta page three"]),
+		];
+		const results = await Promise.all(
+			docs.map((bytes, i) =>
+				extractText({
+					path: `downloads/doc-${i}.pdf`,
+					mime: "application/pdf",
+					bytes,
+				}),
+			),
+		);
+		expect(results[0]?.error).toBeUndefined();
+		expect(results[0]?.text).toContain("Alpha page one");
+		expect(results[0]?.text).toContain("Alpha page two");
+		expect(results[0]?.text).not.toContain("Beta");
+
+		expect(results[1]?.error).toBeUndefined();
+		const betaPositions = ["Beta page one", "Beta page two", "Beta page three"].map(
+			(s) => results[1]?.text.indexOf(s) ?? -1,
+		);
+		expect(betaPositions.every((p) => p >= 0)).toBe(true);
+		expect(betaPositions).toEqual([...betaPositions].sort((a, b) => a - b));
+		expect(results[1]?.text).not.toContain("Alpha");
 	});
 
 	it("infers the type from the extension when mime is missing", async () => {
@@ -82,6 +144,17 @@ describe("extractText (seam 2)", () => {
 			bytes: new TextEncoder().encode("%PDF-1.4 this is not really a pdf"),
 		});
 		expect(result.text).toBe("");
+		expect(result.error).toMatch(/.+/);
+	});
+
+	it("never throws: an empty PDF buffer yields empty text and an error", async () => {
+		const result = await extractText({
+			path: "downloads/empty.pdf",
+			mime: "application/pdf",
+			bytes: new Uint8Array(0),
+		});
+		expect(result.text).toBe("");
+		expect(result.mime).toBe("application/pdf");
 		expect(result.error).toMatch(/.+/);
 	});
 

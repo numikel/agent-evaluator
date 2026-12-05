@@ -6,11 +6,12 @@
  * package has been built (`npm run build`), so a clean checkout skips it.
  */
 import { execFileSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { describe, expect, it } from "vitest";
+import { VERSION } from "../index.js";
 import { packageRoot } from "../server/paths.js";
 
 const ROOT = packageRoot();
@@ -82,6 +83,15 @@ const TSCONFIG = {
 	},
 	files: ["consumer.ts"],
 };
+
+describe("VERSION", () => {
+	it("matches package.json version", () => {
+		const pkg = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")) as {
+			version: string;
+		};
+		expect(VERSION).toBe(pkg.version);
+	});
+});
 
 describe.skipIf(!existsSync(DIST_INDEX) || !existsSync(DIST_TYPES))("dist/index", () => {
 	it("exports the same runtime API as src/index.ts", async () => {
