@@ -12,6 +12,22 @@ at release time.
 
 See `changelog.d/`.
 
+## [0.1.5] — 2026-12-05
+
+Dependency and security patch release superseding Dependabot PRs #31–#34 and upgrading all outdated
+packages to their latest compatible versions (first npm release after 0.1.3, incorporating the
+0.1.4 Anthropic fixes and release automation).
+
+### Security
+- Updated transitive `ws` from `8.22.0` to `8.23.1`, resolving `GHSA-37g9-w4hg-h9qr` (high-severity memory exhaustion DoS via unbounded automatic pong responses).
+
+### Changed
+- LangChain: `@langchain/anthropic` 1.6.7, `@langchain/core` 1.5.2, `@langchain/google-genai` 2.3.8, `@langchain/groq` 1.3.2, `@langchain/langgraph` 1.7.7, `@langchain/mistralai` 1.2.1, `@langchain/ollama` 1.3.1, `@langchain/openai` 1.8.6, `@langchain/openrouter` 0.4.27, `@langchain/xai` 1.5.8, `langchain` 1.6.10.
+- HTTP server: `hono` 4.13.23, `@hono/node-server` 2.1.11.
+- Browser & PDF extraction: `playwright` 1.65.2 (bundled Chromium updated to Chrome for Testing 159 / rev 1255; README Docker tag updated to `v1.65.2-noble`), `unpdf` 2.2.3 (PDF.js v6; removed outdated `unpdf` major ignore from `.github/dependabot.yml`).
+- Development tooling: `@biomejs/biome` 2.6.10 (`biome.json` schema migrated), `@types/node` 26.6.11, `@types/react` 19.3.3, `@vitejs/plugin-react` 6.3.1, `@vitest/coverage-v8` 5.1.2, `msw` 3.0.9, `react-router` 8.5.3, `tsdown` 0.23.8, `vite` 8.4.1, `vitest` 5.1.2.
+- Raised minimum `^` dependency ranges in `package.json` to match the verified versions (including `@langchain/core` `^1.5.2`, `commander` `^15.1.0`, and `jsdom` `^31.0.1`).
+
 ## [0.1.4] — 2026-11-23
 
 Bug-fix release for Anthropic models: runs on `anthropic:` models no longer fail before the first
@@ -201,8 +217,9 @@ a local web UI.
 - The demo chatbot disables the message input while a reply streams (visible as `[disabled]` in the accessibility tree) instead of silently discarding a message submitted too early.
 - The CLI loads a plain `.env` from the working directory into `EnvSecretsProvider`, as documented under "Secrets"; previously only variables already present in the environment were seen.
 
-[Unreleased]: https://github.com/numikel/agent-evaluator/compare/v0.1.4...HEAD
-[0.1.4]: https://github.com/numikel/agent-evaluator/compare/v0.1.3...v0.1.4
+[Unreleased]: https://github.com/numikel/agent-evaluator/compare/v0.1.5...HEAD
+[0.1.5]: https://github.com/numikel/agent-evaluator/compare/v0.1.3...v0.1.5
+[0.1.4]: https://github.com/numikel/agent-evaluator/commit/3ba8a61
 [0.1.3]: https://github.com/numikel/agent-evaluator/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/numikel/agent-evaluator/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/numikel/agent-evaluator/compare/v0.1.0...v0.1.1
