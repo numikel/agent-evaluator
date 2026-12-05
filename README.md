@@ -1,4 +1,4 @@
-# agent-evaluator v0.1.4
+# agent-evaluator v0.1.5
 
 **Automated, UI-level evaluation of chatbots and AI agents: a persona-driven simulated user drives your bot through a real browser, every step is captured as evidence, and an LLM judge scores the conversation against your rubric.**
 
@@ -155,7 +155,7 @@ steps but have had less testing, so please report anything that behaves differen
 3. Headless is the default, so no display is required. For `--headed` on a server use
    `xvfb-run agent-evaluator run …`.
 4. Set keys with `export`, a git-ignored `.env`, or `direnv` + `sops`.
-5. In Docker or CI, the `mcr.microsoft.com/playwright:v1.64.1-noble` image already contains a
+5. In Docker or CI, the `mcr.microsoft.com/playwright:v1.65.2-noble` image already contains a
    matching Chromium; otherwise run `npx playwright install --with-deps chromium` in the pipeline
    (see [CI usage](#ci-usage)).
 
@@ -648,8 +648,9 @@ Development follows TDD (red → green → refactor) with one Conventional Commi
 
 ### Releasing
 
-1. Move the `changelog.d/` fragments into a new `CHANGELOG.md` section and bump `version` in
-   `package.json` (`chore(release): x.y.z`), merged to `main` through a pull request.
+1. Move the `changelog.d/` fragments into a new `CHANGELOG.md` section and bump the version in
+   `package.json`, `src/index.ts` (`VERSION`), and `README.md` (`chore(release): x.y.z`),
+   merged to `main` through a pull request.
 2. `npm run verify && npm run test:e2e && npm pack --dry-run` — the tarball must contain only
    `dist/`, `templates/` (without tests), `fixtures/demo-chatbot/public/` (the demo chat page),
    `README.md`, `LICENSE`, `NOTICE` and `package.json`.
