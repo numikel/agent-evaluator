@@ -570,7 +570,9 @@ describe("incomplete stream detection (requireFinishSignal)", () => {
 					requireFinishSignal: true,
 				},
 			});
-			await expect(model.invoke([new HumanMessage("hi")])).rejects.toThrow(/finish|stop|incomplete/i);
+			await expect(model.invoke([new HumanMessage("hi")])).rejects.toThrow(
+				/finish|stop|incomplete/i,
+			);
 		} finally {
 			fake.state.truncate = false;
 		}

@@ -236,10 +236,7 @@ function RolePicker({
 }
 
 type SaveState =
-	| { kind: "idle" }
-	| { kind: "saving" }
-	| { kind: "saved" }
-	| { kind: "error"; message: string };
+	{ kind: "idle" } | { kind: "saving" } | { kind: "saved" } | { kind: "error"; message: string };
 
 function SettingsForm({
 	initial,

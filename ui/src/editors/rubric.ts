@@ -8,12 +8,7 @@ import { computeOutcome } from "@schemas/run";
 import type { Record_ } from "./yaml.js";
 
 export type CriterionType =
-	| "llm"
-	| "contains"
-	| "regex"
-	| "file"
-	| "max_response_time_ms"
-	| "no_console_errors";
+	"llm" | "contains" | "regex" | "file" | "max_response_time_ms" | "no_console_errors";
 
 /** A criterion as it sits in the YAML; fields are loosely typed because the user is mid-edit. */
 export type CriterionDraft = Record_ & { type?: string; id?: string };

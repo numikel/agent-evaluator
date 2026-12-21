@@ -77,7 +77,6 @@ export function RunLauncher({ initialScenario, onClose, onStarted }: RunLauncher
 
 	return (
 		<div className="dialog-backdrop">
-			{/* biome-ignore lint/a11y/noNoninteractiveElementInteractions: Escape-to-close is the dialog's standard keyboard affordance; the handler lives on the focusable dialog container. */}
 			<div
 				ref={dialogRef}
 				className="dialog"

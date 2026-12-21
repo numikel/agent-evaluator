@@ -263,9 +263,7 @@ const escapeXml = (text: string) =>
 
 /** A valid minimal OOXML `.docx` archive with one paragraph per entry in `paragraphs`. */
 export function minimalDocx(paragraphs: string[], documentXmlOverride?: string): Uint8Array {
-	const body = paragraphs
-		.map((p) => `<w:p><w:r><w:t>${escapeXml(p)}</w:t></w:r></w:p>`)
-		.join("");
+	const body = paragraphs.map((p) => `<w:p><w:r><w:t>${escapeXml(p)}</w:t></w:r></w:p>`).join("");
 	const documentXml =
 		documentXmlOverride ??
 		`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
