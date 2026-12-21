@@ -185,6 +185,115 @@ export function multiPagePdf(pages: string[]): Uint8Array {
 	return new TextEncoder().encode(out);
 }
 
+/** Standard CRC-32 (IEEE 802.3) for building minimal in-memory ZIP/DOCX test fixtures. */
+function crc32(data: Uint8Array): number {
+	let crc = 0xffffffff;
+	for (const byte of data) {
+		crc ^= byte;
+		for (let bit = 0; bit < 8; bit++) {
+			crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);
+		}
+	}
+	return (crc ^ 0xffffffff) >>> 0;
+}
+
+/** Builds an uncompressed (STORE) ZIP archive from name/content pairs. */
+function buildZip(entries: Array<{ name: string; data: string }>): Uint8Array {
+	const enc = new TextEncoder();
+	const locals: Uint8Array[] = [];
+	const centrals: Uint8Array[] = [];
+	let offset = 0;
+
+	for (const entry of entries) {
+		const nameBytes = enc.encode(entry.name);
+		const dataBytes = enc.encode(entry.data);
+		const checksum = crc32(dataBytes);
+
+		const local = new Uint8Array(30 + nameBytes.length + dataBytes.length);
+		const lv = new DataView(local.buffer);
+		lv.setUint32(0, 0x04034b50, true);
+		lv.setUint16(4, 20, true);
+		lv.setUint16(8, 0, true); // STORE (no compression)
+		lv.setUint32(14, checksum, true);
+		lv.setUint32(18, dataBytes.length, true);
+		lv.setUint32(22, dataBytes.length, true);
+		lv.setUint16(26, nameBytes.length, true);
+		local.set(nameBytes, 30);
+		local.set(dataBytes, 30 + nameBytes.length);
+		locals.push(local);
+
+		const central = new Uint8Array(46 + nameBytes.length);
+		const cv = new DataView(central.buffer);
+		cv.setUint32(0, 0x02014b50, true);
+		cv.setUint16(4, 20, true);
+		cv.setUint16(6, 20, true);
+		cv.setUint16(10, 0, true);
+		cv.setUint32(16, checksum, true);
+		cv.setUint32(20, dataBytes.length, true);
+		cv.setUint32(24, dataBytes.length, true);
+		cv.setUint16(28, nameBytes.length, true);
+		cv.setUint32(42, offset, true);
+		central.set(nameBytes, 46);
+		centrals.push(central);
+
+		offset += local.length;
+	}
+
+	const centralSize = centrals.reduce((sum, part) => sum + part.length, 0);
+	const eocd = new Uint8Array(22);
+	const ev = new DataView(eocd.buffer);
+	ev.setUint32(0, 0x06054b50, true);
+	ev.setUint16(8, entries.length, true);
+	ev.setUint16(10, entries.length, true);
+	ev.setUint32(12, centralSize, true);
+	ev.setUint32(16, offset, true);
+
+	const total = offset + centralSize + eocd.length;
+	const out = new Uint8Array(total);
+	let pos = 0;
+	for (const part of [...locals, ...centrals, eocd]) {
+		out.set(part, pos);
+		pos += part.length;
+	}
+	return out;
+}
+
+const escapeXml = (text: string) =>
+	text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+/** A valid minimal OOXML `.docx` archive with one paragraph per entry in `paragraphs`. */
+export function minimalDocx(paragraphs: string[], documentXmlOverride?: string): Uint8Array {
+	const body = paragraphs
+		.map((p) => `<w:p><w:r><w:t>${escapeXml(p)}</w:t></w:r></w:p>`)
+		.join("");
+	const documentXml =
+		documentXmlOverride ??
+		`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
+			`<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">` +
+			`<w:body>${body}</w:body></w:document>`;
+	return buildZip([
+		{
+			name: "[Content_Types].xml",
+			data:
+				`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
+				`<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">` +
+				`<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>` +
+				`<Default Extension="xml" ContentType="application/xml"/>` +
+				`<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>` +
+				`</Types>`,
+		},
+		{
+			name: "_rels/.rels",
+			data:
+				`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
+				`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">` +
+				`<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>` +
+				`</Relationships>`,
+		},
+		{ name: "word/document.xml", data: documentXml },
+	]);
+}
+
 /** 1x1 transparent PNG. */
 export const PNG_1X1 = Uint8Array.from(
 	Buffer.from(

@@ -133,6 +133,7 @@ function anthropic(
 	res: ServerResponse,
 	args: Json,
 	refuse = false,
+	truncate = false,
 ): void {
 	const rejection = anthropicRejection(headers, body);
 	if (rejection) {
@@ -166,6 +167,35 @@ function anthropic(
 	};
 	const usage = { input_tokens: 10, output_tokens: 5 };
 	const stopReason = reply.kind === "tool" ? "tool_use" : "end_turn";
+	if (truncate && body.stream === true) {
+		sse(res, [
+			[
+				"message_start",
+				{
+					type: "message_start",
+					message: { ...base, content: [], stop_reason: null, stop_sequence: null, usage },
+				},
+			],
+			[
+				"content_block_start",
+				{
+					type: "content_block_start",
+					index: 0,
+					content_block: { type: "text", text: "" },
+				},
+			],
+			[
+				"content_block_delta",
+				{
+					type: "content_block_delta",
+					index: 0,
+					delta: { type: "text_delta", text: "partial" },
+				},
+			],
+			["content_block_stop", { type: "content_block_stop", index: 0 }],
+		]);
+		return;
+	}
 	if (body.stream !== true) {
 		const content =
 			reply.kind === "tool"
@@ -289,7 +319,13 @@ function openai(body: Json, res: ServerResponse, args: Json): void {
 }
 
 function startFakeProviders() {
-	const state = { args: SEND_ARGS as Json, requests: [] as Recorded[], url: "", refuse: false };
+	const state = {
+		args: SEND_ARGS as Json,
+		requests: [] as Recorded[],
+		url: "",
+		refuse: false,
+		truncate: false,
+	};
 	const server = createServer(async (req, res) => {
 		const chunks: Buffer[] = [];
 		for await (const chunk of req) chunks.push(chunk as Buffer);
@@ -298,7 +334,7 @@ function startFakeProviders() {
 		const path = req.url ?? "";
 		state.requests.push({ path, headers: req.headers, body });
 		if (path.endsWith("/messages")) {
-			return anthropic(req.headers, body, res, state.args, state.refuse);
+			return anthropic(req.headers, body, res, state.args, state.refuse, state.truncate);
 		}
 		if (path.endsWith("/chat/completions")) return openai(body, res, state.args);
 		json(res, 404, { error: { message: `fake provider has no route ${req.method} ${path}` } });
@@ -517,6 +553,26 @@ describe.each(CLAUDE_MODELS)("anthropic:%s through the factory", (model) => {
 			await expect(verdict).rejects.toThrow(/refus/i);
 		} finally {
 			fake.state.refuse = false;
+		}
+	});
+});
+
+describe("incomplete stream detection (requireFinishSignal)", () => {
+	it("rejects an Anthropic stream that ends without a stop reason when requireFinishSignal is enabled", async () => {
+		fake.state.truncate = true;
+		try {
+			const model = await new LangChainModelFactory({
+				secrets: new StaticSecretsProvider({ ANTHROPIC_API_KEY: KEY }),
+			}).fromRef("anthropic:claude-sonnet-5-5", {
+				extra: {
+					anthropicApiUrl: fake.state.url,
+					maxRetries: 0,
+					requireFinishSignal: true,
+				},
+			});
+			await expect(model.invoke([new HumanMessage("hi")])).rejects.toThrow(/finish|stop|incomplete/i);
+		} finally {
+			fake.state.truncate = false;
 		}
 	});
 });

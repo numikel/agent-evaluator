@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { type CriterionResult, VerdictSchema } from "../../schemas/index.js";
 import { ScriptedChatModel } from "../../testing/scripted-chat-model.js";
 import { judgeRun, type LlmCriterionOutput } from "./index.js";
-import { makeJudgeInput, makeRun, templateResolved } from "./test-fixtures.js";
+import { makeJudgeInput, makeRun, memoryReadFile, templateResolved } from "./test-fixtures.js";
 
 const NOW = new Date("2026-10-19T10:05:00.000Z");
 
@@ -289,5 +289,21 @@ describe("judgeRun — edge cases", () => {
 		});
 		expect(verdict.criteria[0]?.id).toBe("goal_reached");
 		expect(verdict.status).toBe("PASSED");
+	});
+
+	it("still produces a verdict when a downloaded PDF cannot be extracted", async () => {
+		const input = await makeJudgeInput({
+			readFile: memoryReadFile({
+				"downloads/invoice-09.pdf": new TextEncoder().encode("%PDF-1.4 truncated garbage"),
+			}),
+		});
+		const judge = judgeModel(happyJudgeOutputs());
+		const verdict = await judgeRun(input, {
+			judgeModel: judge,
+			selectorModel: selectorModel([2]),
+			now: () => NOW,
+		});
+		expect(verdict.status).toBe("PASSED");
+		expect(promptTextOf(judge.calls[0])).toMatch(/extraction failed/i);
 	});
 });
