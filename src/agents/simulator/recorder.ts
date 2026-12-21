@@ -1,8 +1,7 @@
 import type { Action, Step } from "../../schemas/index.js";
 
 export type StepOutcome =
-	| { result: string; error?: undefined }
-	| { error: string; result?: undefined };
+	{ result: string; error?: undefined } | { error: string; result?: undefined };
 
 export type BeginStepOptions = {
 	/** Conversation turn the step belongs to (0 = pre-conversation setup). */

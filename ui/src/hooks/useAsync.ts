@@ -1,9 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
 export type AsyncState<T> =
-	| { status: "loading" }
-	| { status: "ready"; data: T }
-	| { status: "error"; message: string };
+	{ status: "loading" } | { status: "ready"; data: T } | { status: "error"; message: string };
 
 export const errorMessage = (error: unknown): string =>
 	error instanceof Error ? error.message : String(error);

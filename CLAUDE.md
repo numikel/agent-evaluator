@@ -35,7 +35,7 @@ in CI.
 
 Single package. `src/schemas` is the shared vocabulary (zod); `src/{browser,workspace,config,runner}/types.ts`
 are frozen contracts (additive changes are recorded in `docs/decisions/`); `src/agents/{simulator,judge}`
-are LangChain agents (`unpdf` 2.x / PDF.js v6 powers PDF extraction in `src/agents/judge/extractors.ts`);
+are LangChain agents (`unpdf` 3.x / PDF.js powers PDF extraction in `src/agents/judge/extractors.ts`);
 `src/runner` orchestrates with LangGraph; `src/report` renders HTML/JSON/JUnit; `src/server` is a Hono
 API + SSE; `src/cli` is the commander CLI; `ui/` is a Vite + React SPA; `fixtures/demo-chatbot` is the
 test target; `e2e/` is the end-to-end suite. See `docs/architecture.md` and `docs/decisions/`.

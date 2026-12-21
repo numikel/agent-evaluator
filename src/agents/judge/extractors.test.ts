@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { extractText, TEXT_CAP_BYTES } from "./extractors.js";
-import { minimalPdf, multiPagePdf, PNG_1X1 } from "./test-fixtures.js";
+import { minimalDocx, minimalPdf, multiPagePdf, PNG_1X1 } from "./test-fixtures.js";
 
 describe("extractText (seam 2)", () => {
 	it("extracts the embedded text of a generated PDF", async () => {
@@ -155,6 +155,83 @@ describe("extractText (seam 2)", () => {
 		});
 		expect(result.text).toBe("");
 		expect(result.mime).toBe("application/pdf");
+		expect(result.error).toMatch(/.+/);
+	});
+
+	it("keeps extracting valid PDFs after a corrupt PDF fails", async () => {
+		const bad = await extractText({
+			path: "downloads/bad.pdf",
+			mime: "application/pdf",
+			bytes: new TextEncoder().encode("%PDF-1.4 broken"),
+		});
+		expect(bad.text).toBe("");
+		expect(bad.error).toMatch(/.+/);
+
+		const good = await extractText({
+			path: "downloads/ok.pdf",
+			mime: "application/pdf",
+			bytes: minimalPdf("Recovered after corrupt PDF"),
+		});
+		expect(good.error).toBeUndefined();
+		expect(good.text).toContain("Recovered after corrupt PDF");
+	});
+
+	it("extracts text from a valid DOCX file in paragraph order", async () => {
+		const bytes = minimalDocx([
+			"Invoice Summary INV-2026-09",
+			"Total due: 120.00 EUR",
+			"Thank you for your business.",
+		]);
+		const result = await extractText({
+			path: "downloads/summary.docx",
+			mime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+			bytes,
+		});
+		expect(result.error).toBeUndefined();
+		expect(result.mime).toBe(
+			"application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+		);
+		const positions = ["INV-2026-09", "120.00 EUR", "Thank you"].map((s) => result.text.indexOf(s));
+		expect(positions.every((p) => p >= 0)).toBe(true);
+		expect(positions).toEqual([...positions].sort((a, b) => a - b));
+	});
+
+	it("infers DOCX MIME from the extension and handles non-zero byteOffset views", async () => {
+		const docx = minimalDocx(["Offset DOCX payload"]);
+		const pad = 12;
+		const backing = new ArrayBuffer(docx.byteLength + pad * 2);
+		const full = new Uint8Array(backing);
+		full.set(docx, pad);
+		const view = new Uint8Array(backing, pad, docx.byteLength);
+
+		const result = await extractText({ path: "downloads/report.docx", bytes: view });
+		expect(result.error).toBeUndefined();
+		expect(result.mime).toBe(
+			"application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+		);
+		expect(result.text).toContain("Offset DOCX payload");
+	});
+
+	it("caps extracted DOCX text at 20 kB", async () => {
+		const result = await extractText({
+			path: "downloads/large.docx",
+			bytes: minimalDocx(["a".repeat(TEXT_CAP_BYTES * 2)]),
+		});
+		expect(result.error).toBeUndefined();
+		expect(result.text.length).toBeLessThanOrEqual(TEXT_CAP_BYTES);
+		expect(result.truncated).toBe(true);
+	});
+
+	it("never throws: a DOCX whose document.xml lacks a root element yields empty text and an error", async () => {
+		const result = await extractText({
+			path: "downloads/no-root.docx",
+			mime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+			bytes: minimalDocx([], '<?xml version="1.0" encoding="UTF-8"?>'),
+		});
+		expect(result.text).toBe("");
+		expect(result.mime).toBe(
+			"application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+		);
 		expect(result.error).toMatch(/.+/);
 	});
 

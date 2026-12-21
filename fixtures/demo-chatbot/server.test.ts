@@ -220,6 +220,19 @@ describe("startDemo()", () => {
 			expect(await res.text()).toContain('aria-label="Message"');
 			const pdf = await fetch(`${demo.url}/api/invoice/september.pdf`);
 			expect((await pdf.arrayBuffer()).byteLength).toBeGreaterThanOrEqual(500);
+
+			const chatRes = await fetch(`${demo.url}/api/chat`, {
+				method: "POST",
+				headers: { "content-type": "application/json" },
+				body: JSON.stringify({
+					messages: [{ role: "user", text: "customer 4471, september invoice please" }],
+				}),
+			});
+			expect(chatRes.status).toBe(200);
+			expect(chatRes.headers.get("content-type")).toMatch(/text\/event-stream/);
+			const events = parseSse(await chatRes.text());
+			expect(events.some((e) => e.event === "token")).toBe(true);
+			expect(events.at(-1)?.event).toBe("done");
 		} finally {
 			await demo.close();
 		}

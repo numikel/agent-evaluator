@@ -603,6 +603,26 @@ describe("artifacts and report", () => {
 		expect(new Uint8Array(await res.arrayBuffer())).toEqual(new Uint8Array([1, 2, 3]));
 	});
 
+	it.each([
+		["events.jsonl", "application/x-ndjson"],
+		["scenario.yaml", "application/yaml"],
+		["notes.md", "text/markdown; charset=utf-8"],
+		["junit.xml", "application/xml"],
+	])("serves %s with its configured content type (%s)", async (filename, expectedType) => {
+		const { app, runStore } = setup();
+		await runStore.create(record("r1"));
+		const artifact = await runStore.saveDownload("r1", `/tmp/${filename}`, {
+			filename,
+			mime: "application/octet-stream",
+			bytes: 10,
+			step: 1,
+			turn: 1,
+		});
+		const res = await app.request(`/api/runs/r1/artifacts/${artifact.path}`);
+		expect(res.status).toBe(200);
+		expect(res.headers.get("content-type")).toBe(expectedType);
+	});
+
 	it("rejects path traversal with 400", async () => {
 		const { app, runStore } = setup();
 		await runStore.create(record("r1"));
@@ -695,6 +715,16 @@ describe("error handling", () => {
 		const text = await res.text();
 		expect(text).not.toContain(SECRET);
 		expect(text).not.toContain("    at ");
+		expect(JSON.parse(text)).toEqual({ error: "internal_error", message: expect.any(String) });
+	});
+
+	it("handles non-Error throws safely without leaking secret values", async () => {
+		const deps = setup();
+		deps.workspace.failWith = `raw string failure with ${SECRET}` as unknown as Error;
+		const res = await deps.app.request("/api/personas");
+		expect(res.status).toBe(500);
+		const text = await res.text();
+		expect(text).not.toContain(SECRET);
 		expect(JSON.parse(text)).toEqual({ error: "internal_error", message: expect.any(String) });
 	});
 
