@@ -12,6 +12,22 @@ at release time.
 
 See `changelog.d/`.
 
+## [0.1.6] — 2026-12-21
+
+Dependency patch release consolidating Dependabot PRs #37, #39, #40, #41 and #42 and upgrading
+direct dependencies to their latest compatible npm versions (`playwright` stays on `1.65.2`, per
+`.github/dependabot.yml`).
+
+### Added
+- Characterization and regression tests covering valid/malformed DOCX extraction (`mammoth`), PDF extraction recovery after corrupt input and judge tolerance for unreadable PDFs (`unpdf`), artifact `EXTRA_MIMES` content types and non-`Error` throw containment (`hono` 5), real-socket demo chatbot SSE chat, and incomplete Anthropic stream rejection when `requireFinishSignal` is enabled (`@langchain/anthropic` / `@langchain/core`).
+
+### Changed
+- HTTP server: `hono` `5.0.4` (major: ESM-only, `c.req.json()` returns `Promise<unknown>`, non-`Error` throws are wrapped and routed to `onError` instead of escaping `app.fetch()`), `@hono/node-server` `2.1.13`.
+- Document extraction: `unpdf` `3.1.0` (major: viewer layers removed from `unpdf/pdfjs`, not used here; explicit copy of `Uint8Array` retained), `mammoth` `1.13.1`.
+- LangChain: `@langchain/anthropic` `1.6.10` (`requireFinishSignal` defaults on for Anthropic's native API; retired `claude-sonnet-4-5` profiles removed), `@langchain/core` `1.5.6`, `@langchain/google-genai` `2.3.11`, `@langchain/groq` `1.3.4`, `@langchain/langgraph` `1.8.1`, `@langchain/mistralai` `1.2.2`, `@langchain/ollama` `1.3.2`, `@langchain/openai` `1.9.0`, `@langchain/openrouter` `0.4.30`, `@langchain/xai` `1.5.12`, `langchain` `1.6.13`.
+- Development tooling: `@biomejs/biome` `2.6.11` (`biome.json` schema migrated, union formatting updated, unused suppression removed from `ui/src/runs/RunLauncher.tsx`), `@types/node` `26.6.12`, `@types/react` `19.3.4`, `jsdom` `31.3.0`, `msw` `3.0.13`, `react-router` `8.5.5`, `tsdown` `0.23.11`, `tsx` `4.23.16`, `typescript` `7.1.2`, `vite` `8.4.5`.
+- Raised minimum `^` dependency ranges in `package.json` to match the verified versions.
+
 ## [0.1.5] — 2026-12-05
 
 Dependency and security patch release superseding Dependabot PRs #31–#34 and upgrading all outdated
@@ -217,7 +233,8 @@ a local web UI.
 - The demo chatbot disables the message input while a reply streams (visible as `[disabled]` in the accessibility tree) instead of silently discarding a message submitted too early.
 - The CLI loads a plain `.env` from the working directory into `EnvSecretsProvider`, as documented under "Secrets"; previously only variables already present in the environment were seen.
 
-[Unreleased]: https://github.com/numikel/agent-evaluator/compare/v0.1.5...HEAD
+[Unreleased]: https://github.com/numikel/agent-evaluator/compare/v0.1.6...HEAD
+[0.1.6]: https://github.com/numikel/agent-evaluator/compare/v0.1.5...v0.1.6
 [0.1.5]: https://github.com/numikel/agent-evaluator/compare/v0.1.3...v0.1.5
 [0.1.4]: https://github.com/numikel/agent-evaluator/commit/3ba8a61
 [0.1.3]: https://github.com/numikel/agent-evaluator/compare/v0.1.2...v0.1.3
