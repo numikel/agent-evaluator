@@ -12,6 +12,26 @@ at release time.
 
 See `changelog.d/`.
 
+## [0.1.7] — 2026-12-31
+
+Dependency and security patch release consolidating Dependabot PRs #44, #45, #46 and #47 and
+upgrading direct dependencies to their latest compatible npm versions.
+
+### Security
+- Updated transitive `ws` from `8.23.1` to `8.23.4`, resolving `GHSA-rx28-c24h-x234`, `GHSA-w7p6-25gg-jppr`, `GHSA-8862-65x6-997w`, and `GHSA-25qv-j4h4-x525` (high-severity DoS advisories).
+- Upgraded `hono` from `5.0.4` to `5.0.7`, resolving `GHSA-mw99-gmf7-9h45` (response body for `HEAD` requests on streaming `GET` routes is now cancelled so `HEAD /api/runs/:id/events` no longer leaks SSE subscriptions and heartbeats), `GHSA-fp85-3h2p-83r3`, and `GHSA-c3fr-c59r-vjqg`.
+- Upgraded `@langchain/langgraph` from `1.8.1` to `1.8.2`, preventing `Object.prototype` pollution when `addConditionalEdges` receives inherited keys.
+
+### Added
+- Characterization and regression tests covering `HEAD /api/runs/:id/events` SSE stream cancellation and unsubscribe (`GHSA-mw99-gmf7-9h45`), Claude 5.6 models (`claude-sonnet-5-6`, `claude-opus-5-6`) across effort levels, and Anthropic structured-output rejection on `stop_reason: "schema_enforcement_failed"`.
+
+### Changed
+- HTTP server: `hono` `5.0.7`, `@hono/node-server` `2.2.0` (drops EOL Node.js 20; requires Node.js ≥ 22.12, matching our `>=22.13` engine range).
+- LangChain: `@langchain/anthropic` `1.6.12`, `@langchain/core` `1.5.7`, `@langchain/google-genai` `2.3.12`, `@langchain/langgraph` `1.8.2`, `@langchain/openai` `1.9.1`, `@langchain/openrouter` `0.4.31`, `@langchain/xai` `1.5.13`, `langchain` `1.6.16`.
+- Browser & PDF extraction: `playwright` `1.66.1` (bundled Chromium updated to 161.0.8219.4; README Docker tag updated to `v1.66.1-noble`; `PlaywrightSessionFactory` uses Playwright's bundled headless shell in headless mode with fallback to `executablePath`), `unpdf` `3.1.1`.
+- Development tooling: `@biomejs/biome` `2.6.12` (`biome.json` schema migrated), `@vitejs/plugin-react` `6.4.0`, `tsdown` `0.23.13`, `tsx` `4.23.18`, `vite` `8.4.6`.
+- Raised minimum `^` dependency ranges in `package.json` to match the verified versions.
+
 ## [0.1.6] — 2026-12-21
 
 Dependency patch release consolidating Dependabot PRs #37, #39, #40, #41 and #42 and upgrading
@@ -233,7 +253,8 @@ a local web UI.
 - The demo chatbot disables the message input while a reply streams (visible as `[disabled]` in the accessibility tree) instead of silently discarding a message submitted too early.
 - The CLI loads a plain `.env` from the working directory into `EnvSecretsProvider`, as documented under "Secrets"; previously only variables already present in the environment were seen.
 
-[Unreleased]: https://github.com/numikel/agent-evaluator/compare/v0.1.6...HEAD
+[Unreleased]: https://github.com/numikel/agent-evaluator/compare/v0.1.7...HEAD
+[0.1.7]: https://github.com/numikel/agent-evaluator/compare/v0.1.6...v0.1.7
 [0.1.6]: https://github.com/numikel/agent-evaluator/compare/v0.1.5...v0.1.6
 [0.1.5]: https://github.com/numikel/agent-evaluator/compare/v0.1.3...v0.1.5
 [0.1.4]: https://github.com/numikel/agent-evaluator/commit/3ba8a61
