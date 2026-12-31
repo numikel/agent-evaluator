@@ -585,6 +585,15 @@ describe("GET /api/runs/:id/events (SSE)", () => {
 		expect(runner.listenerCount("r1")).toBe(0);
 	});
 
+	it("cancels the stream and unsubscribes on HEAD requests (GHSA-mw99-gmf7-9h45)", async () => {
+		const { app, runStore, runner } = setup();
+		await runStore.create(record("r1"));
+		const res = await app.request("/api/runs/r1/events", { method: "HEAD" });
+		expect(res.status).toBe(200);
+		await sleep(20);
+		expect(runner.listenerCount("r1")).toBe(0);
+	});
+
 	it("→ 404 for an unknown run", async () => {
 		const { app } = setup();
 		expect((await app.request("/api/runs/nope/events")).status).toBe(404);
