@@ -507,11 +507,19 @@ export class PlaywrightSessionFactory implements BrowserSessionFactory {
 		const key = `${executablePath}|${options.headless}|${options.slowMoMs ?? 0}`;
 		let browser = this.browsers.get(key);
 		if (!browser) {
-			browser = chromium.launch({
+			const launchOptions = {
 				headless: options.headless,
-				executablePath,
 				...(options.slowMoMs ? { slowMo: options.slowMoMs } : {}),
-			});
+			};
+			// In headless mode with Playwright's bundled browser, omit `executablePath` so Playwright
+			// uses its lighter headless shell instead of full Chrome (Chromium 161's full binary can
+			// take >5 s to shut down on Windows). Fall back to `executablePath` if the shell is absent.
+			const useBundledHeadless = options.headless && executablePath === safeDefaultExecutable();
+			browser = useBundledHeadless
+				? chromium
+						.launch(launchOptions)
+						.catch(() => chromium.launch({ ...launchOptions, executablePath }))
+				: chromium.launch({ ...launchOptions, executablePath });
 			this.browsers.set(key, browser);
 		}
 		return browser;

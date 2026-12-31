@@ -94,8 +94,8 @@ function anthropicRejection(
 	return undefined;
 }
 
-/** A response whose `stop_reason` is "refusal": the model declined and produced no content. */
-function anthropicRefusal(body: Json, res: ServerResponse): void {
+/** A response whose `stop_reason` is a terminal failure (`refusal`, `schema_enforcement_failed`). */
+function anthropicStopReason(body: Json, res: ServerResponse, stopReason: string): void {
 	const base = {
 		id: `msg_${++responseCount}`,
 		type: "message",
@@ -104,7 +104,13 @@ function anthropicRefusal(body: Json, res: ServerResponse): void {
 	};
 	const usage = { input_tokens: 10, output_tokens: 0 };
 	if (body.stream !== true) {
-		json(res, 200, { ...base, content: [], stop_reason: "refusal", stop_sequence: null, usage });
+		json(res, 200, {
+			...base,
+			content: [],
+			stop_reason: stopReason,
+			stop_sequence: null,
+			usage,
+		});
 		return;
 	}
 	sse(res, [
@@ -119,7 +125,7 @@ function anthropicRefusal(body: Json, res: ServerResponse): void {
 			"message_delta",
 			{
 				type: "message_delta",
-				delta: { stop_reason: "refusal", stop_sequence: null },
+				delta: { stop_reason: stopReason, stop_sequence: null },
 				usage: { output_tokens: 0 },
 			},
 		],
@@ -132,7 +138,7 @@ function anthropic(
 	body: Json,
 	res: ServerResponse,
 	args: Json,
-	refuse = false,
+	stopReasonOverride?: string,
 	truncate = false,
 ): void {
 	const rejection = anthropicRejection(headers, body);
@@ -141,8 +147,8 @@ function anthropic(
 		json(res, status, { type: "error", error: { type, message } });
 		return;
 	}
-	if (refuse) {
-		anthropicRefusal(body, res);
+	if (stopReasonOverride) {
+		anthropicStopReason(body, res, stopReasonOverride);
 		return;
 	}
 	const tools = (body.tools as Array<{ name: string }> | undefined) ?? [];
@@ -324,6 +330,7 @@ function startFakeProviders() {
 		requests: [] as Recorded[],
 		url: "",
 		refuse: false,
+		stopReasonOverride: undefined as string | undefined,
 		truncate: false,
 	};
 	const server = createServer(async (req, res) => {
@@ -334,7 +341,8 @@ function startFakeProviders() {
 		const path = req.url ?? "";
 		state.requests.push({ path, headers: req.headers, body });
 		if (path.endsWith("/messages")) {
-			return anthropic(req.headers, body, res, state.args, state.refuse, state.truncate);
+			const override = state.stopReasonOverride ?? (state.refuse ? "refusal" : undefined);
+			return anthropic(req.headers, body, res, state.args, override, state.truncate);
 		}
 		if (path.endsWith("/chat/completions")) return openai(body, res, state.args);
 		json(res, 404, { error: { message: `fake provider has no route ${req.method} ${path}` } });
@@ -490,6 +498,8 @@ const CLAUDE_MODELS = [
 	"claude-haiku-5-5",
 	"claude-sonnet-5-5",
 	"claude-opus-5-5",
+	"claude-sonnet-5-6",
+	"claude-opus-5-6",
 	"claude-fable-5-2",
 ];
 const EFFORTS = [undefined, "none", "low", "max"] as const;
@@ -575,6 +585,25 @@ describe("incomplete stream detection (requireFinishSignal)", () => {
 			);
 		} finally {
 			fake.state.truncate = false;
+		}
+	});
+});
+
+describe("structured output schema_enforcement_failed", () => {
+	it("rejects an Anthropic structured-output call when the API stops with schema_enforcement_failed", async () => {
+		fake.state.stopReasonOverride = "schema_enforcement_failed";
+		try {
+			const model = await new LangChainModelFactory({
+				secrets: new StaticSecretsProvider({ ANTHROPIC_API_KEY: KEY }),
+			}).fromRef("anthropic:claude-sonnet-5-6", {
+				extra: { anthropicApiUrl: fake.state.url, maxRetries: 0 },
+			});
+			const schema = z.object({ score: z.number(), reason: z.string() });
+			await expect(model.withStructuredOutput(schema).invoke("judge this")).rejects.toThrow(
+				/schema_enforcement_failed/i,
+			);
+		} finally {
+			fake.state.stopReasonOverride = undefined;
 		}
 	});
 });
