@@ -155,7 +155,7 @@ steps but have had less testing, so please report anything that behaves differen
 3. Headless is the default, so no display is required. For `--headed` on a server use
    `xvfb-run agent-evaluator run …`.
 4. Set keys with `export`, a git-ignored `.env`, or `direnv` + `sops`.
-5. In Docker or CI, the `mcr.microsoft.com/playwright:v1.65.2-noble` image already contains a
+5. In Docker or CI, the `mcr.microsoft.com/playwright:v1.66.1-noble` image already contains a
    matching Chromium; otherwise run `npx playwright install --with-deps chromium` in the pipeline
    (see [CI usage](#ci-usage)).
 
